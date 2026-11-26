@@ -93,3 +93,15 @@ def test_measurement_full_scope():
 def test_format_cell():
     assert bc.format_cell(127.456) == "127.46"
     assert bc.format_cell("0.73") == "0.73"
+
+
+def test_excel_mean_is_unrounded_number_with_format(tmp_path):
+    from openpyxl import load_workbook
+    stats = bc.calculate_image_stats(_bgr(201, 150, 99))
+    m = bc.build_measurement("t", bc.make_analysis(stats, bc.SCOPE_FULL, ""), 0.5)
+    path = bc.write_measurements_excel([m], str(tmp_path / "m.xlsx"))
+    ws = load_workbook(path).active
+    hdr = [c.value for c in ws[1]]
+    cell = ws.cell(row=2, column=hdr.index("평균명도") + 1)
+    assert cell.value == pytest.approx(stats['avg_brightness'], abs=1e-12)
+    assert cell.number_format == "0.00"

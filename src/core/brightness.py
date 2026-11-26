@@ -113,3 +113,19 @@ def format_cell(value):
     if isinstance(value, float):
         return f"{value:.2f}"
     return value
+
+
+def write_measurements_excel(measurements, path, columns=None):
+    """측정 기록 → .xlsx. 평균명도 칸은 반올림 전 숫자 그대로 두고 표시 형식만 0.00."""
+    import pandas as pd
+
+    df = pd.DataFrame(measurements, columns=columns)
+    with pd.ExcelWriter(path, engine="openpyxl") as writer:
+        df.to_excel(writer, index=False)
+        ws = writer.sheets[next(iter(writer.sheets))]
+        if "평균명도" in df.columns:
+            col = df.columns.get_loc("평균명도") + 1
+            for (cell,) in ws.iter_rows(min_row=2, min_col=col, max_col=col):
+                if isinstance(cell.value, (int, float)):
+                    cell.number_format = "0.00"
+    return path

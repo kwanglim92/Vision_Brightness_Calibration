@@ -1011,11 +1011,8 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
             if not file_path:
                 return
             
-            # DataFrame 생성
-            df = pd.DataFrame(self.measurements)
-            
-            # Excel 파일로 저장
-            df.to_excel(file_path, index=False)
+            # Excel 파일로 저장 (평균명도는 숫자, 표시 형식 0.00)
+            bc.write_measurements_excel(self.measurements, file_path)
             
             messagebox.showinfo("내보내기 완료", f"측정 기록이 {file_path}에 저장되었습니다.")
         
