@@ -164,34 +164,34 @@ class 명도측정프로그램:
         self.result_frame = ttk.LabelFrame(result_frame_container, text="측정 결과")
         self.result_frame.pack(fill=tk.X, pady=2)
         ttk.Label(self.result_frame, text="선택 영역:").grid(row=0, column=0, sticky=tk.W, padx=5, pady=2)
-        self.region_label = ttk.Label(self.result_frame, text="-")
+        self.region_label = ttk.Label(self.result_frame, text="—")
         self.region_label.grid(row=0, column=1, sticky=tk.W, padx=5, pady=2)
         ttk.Label(self.result_frame, text="평균 명도:").grid(row=1, column=0, sticky=tk.W, padx=5, pady=2)
-        self.brightness_label = ttk.Label(self.result_frame, text="-", font=("Arial", 12, "bold"), foreground="blue")
+        self.brightness_label = ttk.Label(self.result_frame, text="—", font=("Arial", 12, "bold"), foreground="blue")
         self.brightness_label.grid(row=1, column=1, sticky=tk.W, padx=5, pady=2)
         ttk.Label(self.result_frame, text="표준편차:").grid(row=2, column=0, sticky=tk.W, padx=5, pady=2)
-        self.std_label = ttk.Label(self.result_frame, text="-")
+        self.std_label = ttk.Label(self.result_frame, text="—")
         self.std_label.grid(row=2, column=1, sticky=tk.W, padx=5, pady=2)
         ttk.Label(self.result_frame, text="최소/최대 명도:").grid(row=3, column=0, sticky=tk.W, padx=5, pady=2)
-        self.min_max_label = ttk.Label(self.result_frame, text="-")
+        self.min_max_label = ttk.Label(self.result_frame, text="—")
         self.min_max_label.grid(row=3, column=1, sticky=tk.W, padx=5, pady=2)
         ttk.Label(self.result_frame, text="평균 RGB:").grid(row=4, column=0, sticky=tk.W, padx=5, pady=2)
-        self.rgb_label = ttk.Label(self.result_frame, text="-")
+        self.rgb_label = ttk.Label(self.result_frame, text="—")
         self.rgb_label.grid(row=4, column=1, sticky=tk.W, padx=5, pady=2)
 
         self.full_image_frame = ttk.LabelFrame(result_frame_container, text="전체 이미지 정보")
         self.full_image_frame.pack(fill=tk.X, pady=2)
         ttk.Label(self.full_image_frame, text="이미지 크기:").grid(row=0, column=0, sticky=tk.W, padx=5, pady=2)
-        self.image_size_label = ttk.Label(self.full_image_frame, text="-")
+        self.image_size_label = ttk.Label(self.full_image_frame, text="—")
         self.image_size_label.grid(row=0, column=1, sticky=tk.W, padx=5, pady=2)
         ttk.Label(self.full_image_frame, text="전체 평균 명도:").grid(row=1, column=0, sticky=tk.W, padx=5, pady=2)
-        self.full_brightness_label = ttk.Label(self.full_image_frame, text="-", font=("Arial", 12, "bold"), foreground="blue")
+        self.full_brightness_label = ttk.Label(self.full_image_frame, text="—", font=("Arial", 12, "bold"), foreground="blue")
         self.full_brightness_label.grid(row=1, column=1, sticky=tk.W, padx=5, pady=2)
         ttk.Label(self.full_image_frame, text="전체 표준편차:").grid(row=2, column=0, sticky=tk.W, padx=5, pady=2)
-        self.full_std_label = ttk.Label(self.full_image_frame, text="-")
+        self.full_std_label = ttk.Label(self.full_image_frame, text="—")
         self.full_std_label.grid(row=2, column=1, sticky=tk.W, padx=5, pady=2)
         ttk.Label(self.full_image_frame, text="평균 RGB:").grid(row=3, column=0, sticky=tk.W, padx=5, pady=2)
-        self.full_rgb_label = ttk.Label(self.full_image_frame, text="-")
+        self.full_rgb_label = ttk.Label(self.full_image_frame, text="—")
         self.full_rgb_label.grid(row=3, column=1, sticky=tk.W, padx=5, pady=2)
 
         # --- DB 설정 ---
@@ -715,17 +715,17 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         # RGB 정보를 표시할 레이블이 없으면 새로 만듭니다
         if not hasattr(self, 'full_rgb_label'):
             ttk.Label(self.full_image_frame, text="평균 RGB:").grid(row=3, column=0, sticky=tk.W, padx=5, pady=2)
-            self.full_rgb_label = ttk.Label(self.full_image_frame, text="-")
+            self.full_rgb_label = ttk.Label(self.full_image_frame, text="—")
             self.full_rgb_label.grid(row=3, column=1, sticky=tk.W, padx=5, pady=2)
         self.full_rgb_label.config(text=rgb_info)
         
         # 선택 영역 결과 초기화
-        self.region_label.config(text="-")
-        self.brightness_label.config(text="-")
-        self.std_label.config(text="-")
-        self.min_max_label.config(text="-")
+        self.region_label.config(text="—")
+        self.brightness_label.config(text="—")
+        self.std_label.config(text="—")
+        self.min_max_label.config(text="—")
         if hasattr(self, 'rgb_label'):
-            self.rgb_label.config(text="-")
+            self.rgb_label.config(text="—")
         
         # 히스토그램 업데이트
         self.update_histogram(stats, is_full=True)
@@ -742,19 +742,24 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         # 콤보박스를 "직접 선택"으로 되돌림
         self.preset_combo.current(0)
         
-        self.region_label.config(text="-")
-        self.brightness_label.config(text="-")
-        self.std_label.config(text="-")
-        self.min_max_label.config(text="-")
+        self.region_label.config(text="—")
+        self.brightness_label.config(text="—")
+        self.std_label.config(text="—")
+        self.min_max_label.config(text="—")
         if hasattr(self, 'rgb_label'):
-            self.rgb_label.config(text="-")
+            self.rgb_label.config(text="—")
         self._clear_current_analysis()
 
-    def _clear_current_analysis(self):
-        """현재 분석 결과와 권장 문구를 지웁니다 (저장할 결과 없음 상태)."""
+    def _clear_current_analysis(self, reason=None):
+        """현재 분석 결과와 권장 문구를 지웁니다 (저장할 결과 없음 상태).
+
+        ``reason`` 을 주면 권장 칸에 '— 판정 없음 | <이유>' 를 보인다 (DESIGN_GUIDE 5.1).
+        """
         self.current_analysis = None
         self.recommend_text.config(state=tk.NORMAL)
         self.recommend_text.delete(1.0, tk.END)
+        if reason:
+            self.recommend_text.insert(tk.END, bc.no_verdict_text(reason), "normal")
         self.recommend_text.config(state=tk.DISABLED)
     
     def on_preset_selected(self, event):
@@ -855,12 +860,12 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         if x2 <= x1 or y2 <= y1:
             # 이전 결과·권장 문구가 남아 저장되지 않도록 지운다
             self.region_label.config(text="유효하지 않은 영역")
-            self.brightness_label.config(text="-")
-            self.std_label.config(text="-")
-            self.min_max_label.config(text="-")
+            self.brightness_label.config(text="—")
+            self.std_label.config(text="—")
+            self.min_max_label.config(text="—")
             if hasattr(self, 'rgb_label'):
-                self.rgb_label.config(text="-")
-            self._clear_current_analysis()
+                self.rgb_label.config(text="—")
+            self._clear_current_analysis(bc.REASON_EMPTY_REGION)
             return
         
         # 선택 영역 표시
@@ -887,7 +892,7 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         # RGB 정보를 표시할 레이블이 없으면 새로 만듭니다
         if not hasattr(self, 'rgb_label'):
             ttk.Label(self.result_frame, text="평균 RGB:").grid(row=4, column=0, sticky=tk.W, padx=5, pady=2)
-            self.rgb_label = ttk.Label(self.result_frame, text="-")
+            self.rgb_label = ttk.Label(self.result_frame, text="—")
             self.rgb_label.grid(row=4, column=1, sticky=tk.W, padx=5, pady=2)
         self.rgb_label.config(text=rgb_info)
         

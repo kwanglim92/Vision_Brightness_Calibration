@@ -87,6 +87,7 @@ def test_invalid_drag_clears_result(app):
     app.start_y = app.end_y = 50
     app.calculate_brightness()
     assert app.current_analysis is None
-    assert _recommend_text(app).strip() == ""
+    assert _recommend_text(app).strip() == bc.no_verdict_text(bc.REASON_EMPTY_REGION)
+    assert app.brightness_label.cget("text") == "—"
     app.save_measurement()
     assert app.measurements == []

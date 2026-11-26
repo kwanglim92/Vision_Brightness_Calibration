@@ -9,6 +9,14 @@ import numpy as np
 TARGET_BRIGHTNESS = 128
 TOLERANCE = 10
 
+# 판정 없음 표기 (DESIGN_GUIDE 5.1): '— 판정 없음 | <이유>'
+REASON_EMPTY_REGION = "선택 영역 넓이가 0입니다 (마우스로 끌어 영역을 지정하세요)"
+
+
+def no_verdict_text(reason):
+    return f"— 판정 없음 | {reason}"
+
+
 SCOPE_FULL = "full"
 SCOPE_ROI = "roi"
 
