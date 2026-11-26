@@ -14,11 +14,12 @@ import webbrowser
 
 # ChecklistDialog를 별도 모듈에서 import
 from src.gui.checklist_dialog import ChecklistDialog
+from src.core import brightness as bc
 
 
 class 명도측정프로그램:
     # --- 상수 정의 ---
-    TARGET_BRIGHTNESS = 128
+    TARGET_BRIGHTNESS = bc.TARGET_BRIGHTNESS
     KEY_LSG = "LightStrengthGain"
     PRESET_MANUAL = "직접 선택"
     PRESET_STANDARD = "기준 영역 (70,100)-(400,300)"
@@ -46,8 +47,8 @@ class 명도측정프로그램:
         self.start_x, self.start_y, self.end_x, self.end_y = 0, 0, 0, 0
         self.is_selecting = False
         self.scale_factor = 1.0
-        self.current_avg_brightness = 0
-        self.is_full_image_analysis = False
+        # 현재 분석 결과 (화면 카드·히스토그램·권장 문구·기록이 함께 씀). 없으면 None
+        self.current_analysis = None
         self.max_image_width = 600  # 최대 이미지 표시 너비
         self.max_image_height = 500  # 최대 이미지 표시 높이
 
@@ -267,6 +268,9 @@ class 명도측정프로그램:
 
         # 기록 리스트박스 선택 이벤트
         self.history_listbox.bind("<<ListboxSelect>>", self.on_history_select)
+
+        # LightStrengthGain 변경(슬라이더·입력·초기화·기록 적용) 시 권장 문구 갱신
+        self.light_strength_var.trace_add("write", self.on_light_strength_changed)
 
         # 마우스 휠 이벤트 (현재는 사용하지 않음, 필요시 주석 해제)
         # self.root.bind("<MouseWheel>", self.on_mousewheel)
@@ -519,68 +523,30 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         
     def recalculate_recommendations(self):
         """DB 설정값 변경 후 권장 조정값 재계산"""
-        if self.current_avg_brightness > 0:  # 명도 측정이 된 경우에만 실행
-            self.calculate_recommendations(self.current_avg_brightness)
+        if self.current_analysis is not None:  # 명도 측정이 된 경우에만 실행
+            self.calculate_recommendations()
         else:
             messagebox.showinfo("알림", "먼저 이미지를 분석해주세요.")
 
-    def calculate_recommendations(self, avg_brightness):
-        """명도에 기반한 DB 설정값을 계산하고 UI에 표시합니다."""
-        recommendations = self._generate_recommendation_text(
-            avg_brightness,
-            self.TARGET_BRIGHTNESS,
-            self.light_strength_var.get(),
-            self.is_full_image_analysis
+    def calculate_recommendations(self):
+        """현재 분석 결과와 현재 LightStrengthGain으로 권장 문구를 만들어 표시합니다."""
+        if self.current_analysis is None:
+            return
+        try:
+            light_strength = self.light_strength_var.get()
+        except (tk.TclError, ValueError):
+            return  # 입력 중인 빈 값 등
+        recommendations = bc.recommendation_lines(
+            self.current_analysis['stats']['avg_brightness'],
+            light_strength,
+            self.current_analysis['scope'] == bc.SCOPE_FULL,
         )
-        
-        # Text 위젯 업데이트
         self._update_recommendation_widget(recommendations)
 
-    @staticmethod
-    def _generate_recommendation_text(avg_brightness, target_brightness, current_light_strength, is_full_analysis):
-        """밝기 값에 따라 권장 조정값 텍스트 목록을 생성합니다."""
-        recommendations = []
-        
-        # 분석 유형에 따른 문구 추가
-        analysis_type = "전체 이미지" if is_full_analysis else "선택 영역"
-        header_text = f"[{analysis_type} 분석 결과]"
-        recommendations.append(header_text)
-        
-        if abs(avg_brightness - target_brightness) <= 10:
-            recommendations.append(f"현재 명도({avg_brightness:.2f})가 목표값(128±10)에 근접합니다. 조정이 불필요합니다.")
-        else:
-            # 로직 상세 설명 추가
-            if avg_brightness > target_brightness:
-                # 너무 밝음 - LightStrengthGain 감소 필요
-                brightness_diff = avg_brightness - target_brightness
-                
-                # 현재 LightStrengthGain 값에 비례하여 조정량 계산
-                adjustment_factor = current_light_strength  # 현재 DB 값을 조정 계수로 사용
-                adjustment = (brightness_diff / 255) * adjustment_factor
-                
-                new_light_strength = max(0.0, current_light_strength - adjustment)
-                
-                recommendations.append(f"명도({avg_brightness:.2f})가 목표(128)보다 {brightness_diff:.1f} 높습니다.")
-                recommendations.append(f"LightStrengthGain을 {current_light_strength:.2f}에서 {new_light_strength:.2f}로 감소시키는 것을 권장합니다.")
-                recommendations.append(f"조정량: -{adjustment:.3f} (= -{brightness_diff:.1f}/255 * {adjustment_factor:.2f})")
-            else:
-                # 너무 어두움 - LightStrengthGain 증가 필요
-                brightness_diff = target_brightness - avg_brightness
-                
-                # 조정 가능한 여유 범위 (1.0 - 현재값)
-                adjustment_factor = 1.0 - current_light_strength
-                if adjustment_factor < 0.1:
-                    adjustment_factor = 0.1
-                
-                adjustment = (brightness_diff / 255) * adjustment_factor
-                
-                new_light_strength = min(1.0, current_light_strength + adjustment)
-                
-                recommendations.append(f"명도({avg_brightness:.2f})가 목표(128)보다 {brightness_diff:.1f} 낮습니다.")
-                recommendations.append(f"LightStrengthGain을 {current_light_strength:.2f}에서 {new_light_strength:.2f}로 증가시키는 것을 권장합니다.")
-                recommendations.append(f"조정량: +{adjustment:.3f} (= +{brightness_diff:.1f}/255 * {adjustment_factor:.2f})")
-        
-        return recommendations
+    def on_light_strength_changed(self, *args):
+        """LightStrengthGain 값이 바뀌면 권장 문구를 바로 다시 계산 (문구의 LSG = 기록의 LSG)"""
+        if self.current_analysis is not None:
+            self.calculate_recommendations()
 
     def _update_recommendation_widget(self, recommendations):
         """권장 조정값 Text 위젯의 내용을 업데이트합니다."""
@@ -735,17 +701,16 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         stats = self._calculate_image_stats(self.image)
         if not stats:
             return
-        
-        # 현재 명도 저장
-        self.current_avg_brightness = stats['avg_brightness']
-        self.is_full_image_analysis = True
+
+        # 현재 분석 결과 저장 (전체 이미지)
+        self.current_analysis = bc.make_analysis(stats, bc.SCOPE_FULL, "전체")
         
         # 결과 표시
         self.full_brightness_label.config(text=f"{stats['avg_brightness']:.2f} / 255")
         self.full_std_label.config(text=f"{stats['std_brightness']:.2f}")
         
         # 전체 이미지 정보 프레임에 RGB 평균 추가
-        rgb_info = f"R:{stats['avg_r']:.0f}, G:{stats['avg_g']:.0f}, B:{stats['avg_b']:.0f}"
+        rgb_info = bc.format_rgb(stats)
         
         # RGB 정보를 표시할 레이블이 없으면 새로 만듭니다
         if not hasattr(self, 'full_rgb_label'):
@@ -763,10 +728,10 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
             self.rgb_label.config(text="-")
         
         # 히스토그램 업데이트
-        self.update_histogram(stats['luminance_channel'], is_full=True)
-        
+        self.update_histogram(stats, is_full=True)
+
         # 권장 조정값 계산 (전체 이미지 기준)
-        self.calculate_recommendations(stats['avg_brightness'])
+        self.calculate_recommendations()
     
     def reset_selection(self):
         """선택 영역 초기화"""
@@ -781,10 +746,13 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         self.brightness_label.config(text="-")
         self.std_label.config(text="-")
         self.min_max_label.config(text="-")
-        self.current_avg_brightness = 0
-        self.is_full_image_analysis = False
-        
-        # Text 위젯의 내용 지우기
+        if hasattr(self, 'rgb_label'):
+            self.rgb_label.config(text="-")
+        self._clear_current_analysis()
+
+    def _clear_current_analysis(self):
+        """현재 분석 결과와 권장 문구를 지웁니다 (저장할 결과 없음 상태)."""
+        self.current_analysis = None
         self.recommend_text.config(state=tk.NORMAL)
         self.recommend_text.delete(1.0, tk.END)
         self.recommend_text.config(state=tk.DISABLED)
@@ -833,7 +801,6 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         self.start_x = self.canvas.canvasx(event.x)  # 스크롤 위치 고려
         self.start_y = self.canvas.canvasy(event.y)  # 스크롤 위치 고려
         self.is_selecting = True
-        self.is_full_image_analysis = False
         
         # 이전 선택 영역 삭제
         if self.selection_rect:
@@ -886,7 +853,14 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         x2, y2 = min(w, x2), min(h, y2)
         
         if x2 <= x1 or y2 <= y1:
+            # 이전 결과·권장 문구가 남아 저장되지 않도록 지운다
             self.region_label.config(text="유효하지 않은 영역")
+            self.brightness_label.config(text="-")
+            self.std_label.config(text="-")
+            self.min_max_label.config(text="-")
+            if hasattr(self, 'rgb_label'):
+                self.rgb_label.config(text="-")
+            self._clear_current_analysis()
             return
         
         # 선택 영역 표시
@@ -898,9 +872,9 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         stats = self._calculate_image_stats(roi)
         if not stats:
             return
-        
-        # 현재 명도 저장
-        self.current_avg_brightness = stats['avg_brightness']
+
+        # 현재 분석 결과 저장 (선택 영역; 직전 전체 분석 상태를 덮어씀)
+        self.current_analysis = bc.make_analysis(stats, bc.SCOPE_ROI, f"({x1}, {y1}) - ({x2}, {y2})")
         
         # 결과 표시
         self.brightness_label.config(text=f"{stats['avg_brightness']:.2f} / 255")
@@ -908,7 +882,7 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         self.min_max_label.config(text=f"{stats['min_brightness']:.0f} / {stats['max_brightness']:.0f}")
         
         # 결과 프레임에 RGB 평균 추가 (기존 인터페이스에 추가)
-        rgb_info = f"R:{stats['avg_r']:.0f}, G:{stats['avg_g']:.0f}, B:{stats['avg_b']:.0f}"
+        rgb_info = bc.format_rgb(stats)
         
         # RGB 정보를 표시할 레이블이 없으면 새로 만듭니다
         if not hasattr(self, 'rgb_label'):
@@ -918,50 +892,29 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         self.rgb_label.config(text=rgb_info)
         
         # 권장 조정값 계산
-        self.calculate_recommendations(stats['avg_brightness'])
-        
+        self.calculate_recommendations()
+
         # 히스토그램 업데이트
-        self.update_histogram(stats['luminance_channel'])
+        self.update_histogram(stats)
 
     def _calculate_image_stats(self, image_roi):
         """주어진 이미지 영역(ROI)의 명도 및 색상 통계를 계산합니다."""
-        if image_roi is None or image_roi.size == 0:
-            return None
+        return bc.calculate_image_stats(image_roi)
 
-        # BGR을 RGB로 변환
-        rgb_roi = cv2.cvtColor(image_roi, cv2.COLOR_BGR2RGB)
-
-        # 채널 분리 및 Luminance 계산 (Y' = 0.299*R' + 0.587*G' + 0.114*B')
-        r = rgb_roi[:, :, 0].astype(float)
-        g = rgb_roi[:, :, 1].astype(float)
-        b = rgb_roi[:, :, 2].astype(float)
-        luminance = 0.299 * r + 0.587 * g + 0.114 * b
-
-        return {
-            'luminance_channel': luminance.astype(np.uint8),
-            'avg_brightness': np.mean(luminance),
-            'std_brightness': np.std(luminance),
-            'min_brightness': np.min(luminance),
-            'max_brightness': np.max(luminance),
-            'avg_r': np.mean(r),
-            'avg_g': np.mean(g),
-            'avg_b': np.mean(b),
-        }
-
-    def update_histogram(self, v_channel, is_full=False):
-        """명도 분포 히스토그램 업데이트"""
+    def update_histogram(self, stats, is_full=False):
+        """명도 분포 히스토그램 업데이트 (평균선 = 카드의 평균 명도)"""
         self.ax.clear()
-        
-        # 히스토그램 데이터 생성
-        hist, bins = np.histogram(v_channel.flatten(), 256, [0, 256])
+
+        # 히스토그램 데이터 생성 (실수 명도, 구간 [k, k+1))
+        hist, bins = np.histogram(stats['luminance_channel'].ravel(), 256, [0, 256])
         
         # 히스토그램 그리기
         self.ax.bar(bins[:-1], hist, width=1, color='gray', alpha=0.7)
         
         # 평균선과 목표선 표시
-        mean_val = np.mean(v_channel)
+        mean_val = stats['avg_brightness']
         self.ax.axvline(x=self.TARGET_BRIGHTNESS, color='r', linestyle='--', label=f'목표({self.TARGET_BRIGHTNESS})')
-        self.ax.axvline(x=mean_val, color='b', linestyle='-', label=f'평균({mean_val:.1f})')
+        self.ax.axvline(x=mean_val, color='b', linestyle='-', label=f'평균({mean_val:.2f})')
         
         # 제목과 레이블 설정
         title = "전체 이미지 명도 분포 (Luminance)" if is_full else "선택 영역 명도 분포 (Luminance)"
@@ -978,44 +931,22 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
 
     def save_measurement(self, comment=""):
         """현재 측정 결과를 기록에 추가"""
-        if self.current_avg_brightness <= 0:
+        if self.current_analysis is None:
             messagebox.showinfo("알림", "저장할 측정 결과가 없습니다.")
             return
-        
-        # 현재 측정 정보 수집
+
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        image_name = "전체 이미지" if self.is_full_image_analysis else "선택 영역"
-        
-        if self.is_full_image_analysis:
-            region = "전체"
-            brightness = self.full_brightness_label.cget("text").split('/')[0].strip()
-            rgb = self.full_rgb_label.cget("text")
-        else:
-            region = self.region_label.cget("text")
-            brightness = self.brightness_label.cget("text").split('/')[0].strip()
-            rgb = self.rgb_label.cget("text")
-        
         light_strength = self.light_strength_var.get()
-        recommendation = self.recommend_text.get(1.0, tk.END).strip()
-        
-        # 측정 항목 생성
-        measurement = {
-            "날짜시간": now,
-            "이미지명": image_name,
-            "영역": region,
-            "평균명도": brightness,
-            "RGB평균": rgb,
-            self.KEY_LSG: f"{light_strength:.2f}",
-            "권장조정값": recommendation
-        }
-        
+        # 화면과 같은 분석 결과·같은 LSG로 기록을 만든다 (라벨 문자열을 다시 읽지 않음)
+        measurement = bc.build_measurement(now, self.current_analysis, light_strength)
+
         # 리스트에 추가
         self.measurements.append(measurement)
-        
+
         # 리스트박스에 표시
-        display_text = f"{now} - 명도: {brightness}, LSG: {light_strength:.2f}"
+        display_text = f"{now} - 명도: {bc.format_cell(measurement['평균명도'])}, LSG: {measurement[self.KEY_LSG]}"
         self.history_listbox.insert(tk.END, display_text)
-        
+
         messagebox.showinfo("저장 완료", "측정 결과가 기록에 저장되었습니다.")
 
     def on_history_select(self, event):
@@ -1042,7 +973,7 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
         row = 0
         for key, value in selected.items():
             ttk.Label(detail_frame, text=f"{key}:", anchor=tk.W).grid(row=row, column=0, sticky=tk.W, padx=5, pady=2)
-            ttk.Label(detail_frame, text=value, wraplength=350).grid(row=row, column=1, sticky=tk.W, padx=5, pady=2)
+            ttk.Label(detail_frame, text=bc.format_cell(value), wraplength=350).grid(row=row, column=1, sticky=tk.W, padx=5, pady=2)
             row += 1
         
         # DB 값 적용 버튼
@@ -1200,7 +1131,7 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
             for measurement in self.measurements:
                 table_rows_html += '<tr>'
                 for col in self.measurement_columns:
-                    table_rows_html += f'<td>{measurement.get(col, "")}</td>'
+                    table_rows_html += f'<td>{bc.format_cell(measurement.get(col, ""))}</td>'
                 table_rows_html += '</tr>\n'
 
             # 템플릿에 데이터 채우기
@@ -1264,7 +1195,7 @@ Vision Brightness Calibration v1.2.1 - 사용 설명서
             self.light_strength_var.set(self.original_db_values[self.KEY_LSG])
         
         # 값이 변경되었음을 프로그램에 알림
-        if self.current_avg_brightness > 0:
+        if self.current_analysis is not None:
             self.recalculate_recommendations()
 
     def clear_measurement_history(self):
