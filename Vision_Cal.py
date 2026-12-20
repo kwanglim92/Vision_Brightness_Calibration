@@ -227,6 +227,7 @@ class 명도측정프로그램:
         self.recommend_text.tag_configure("normal", font=("Arial", 10))
         self.recommend_text.tag_configure("value", font=("Arial", 11, "bold"), foreground="red")
         self.recommend_text.tag_configure("arrow", font=("Arial", 11), foreground="blue")
+        self.recommend_text.tag_configure("no_verdict", font=("Arial", 10), foreground=bc.NO_VERDICT_COLOR)
 
         # 재계산 버튼 프레임
         recalc_frame = ttk.Frame(self.recommend_frame)
@@ -759,7 +760,7 @@ Vision Brightness Calibration v1.2.2 - 사용 설명서
         self.recommend_text.config(state=tk.NORMAL)
         self.recommend_text.delete(1.0, tk.END)
         if reason:
-            self.recommend_text.insert(tk.END, bc.no_verdict_text(reason), "normal")
+            self.recommend_text.insert(tk.END, bc.no_verdict_text(reason), "no_verdict")
         self.recommend_text.config(state=tk.DISABLED)
     
     def on_preset_selected(self, event):

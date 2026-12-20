@@ -11,6 +11,8 @@ TOLERANCE = 10
 
 # 판정 없음 표기 (DESIGN_GUIDE 5.1): '— 판정 없음 | <이유>'
 REASON_EMPTY_REGION = "선택 영역 넓이가 0입니다 (마우스로 끌어 영역을 지정하세요)"
+# 판정 없음 글자색 GREY (DESIGN_GUIDE 2장 색 표·5.1)
+NO_VERDICT_COLOR = "#6c7086"
 
 
 def no_verdict_text(reason):

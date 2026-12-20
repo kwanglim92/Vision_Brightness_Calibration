@@ -88,6 +88,9 @@ def test_invalid_drag_clears_result(app):
     app.calculate_brightness()
     assert app.current_analysis is None
     assert _recommend_text(app).strip() == bc.no_verdict_text(bc.REASON_EMPTY_REGION)
+    # 판정 없음 문구는 GREY (DESIGN_GUIDE 5.1)
+    assert "no_verdict" in app.recommend_text.tag_names("1.0")
+    assert app.recommend_text.tag_cget("no_verdict", "foreground") == bc.NO_VERDICT_COLOR == "#6c7086"
     assert app.brightness_label.cget("text") == "—"
     app.save_measurement()
     assert app.measurements == []
