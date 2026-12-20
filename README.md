@@ -1,4 +1,4 @@
-# Vision Brightness Calibration v1.2.0
+# Vision Brightness Calibration v1.2.2
 
 이미지의 명도(밝기)를 측정하고 카메라 DB 설정값을 최적화하기 위한 도구입니다.
 
@@ -127,7 +127,7 @@ Vision_Brightness_Calibration/
 - **개발자**: Levi Beak / 백광림
 - **소속**: Production and Quality Control Team
 - **이메일**: levi.beak@parksystems.com
-- **버전**: 1.2.0
+- **버전**: 1.2.2
 - **출시일**: 2025-02-04
 - **개정일**: 2025-10-29
 
@@ -136,6 +136,12 @@ Vision_Brightness_Calibration/
 Park Systems 내부 사용 전용 소프트웨어입니다.
 
 ## 변경 이력
+
+### v1.2.2 (2026-12-20)
+- 판정 값 = 표 값: 화면·권장 문구·측정 기록(Excel·HTML)이 같은 분석 결과를 쓴다. 자세한 내용은 CHANGELOG.md
+
+### v1.2.1 (2026-11-10)
+- 경량 onedir 재빌드(기능 변경 없음)
 
 ### v1.2.0 (2025-10-29)
 - 코드베이스 최적화 및 리팩토링
